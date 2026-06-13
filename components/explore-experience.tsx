@@ -112,10 +112,15 @@ export function ExploreExperience({ childName }: { childName: string }) {
           <Button
             onClick={handleReveal}
             disabled={!canReveal}
+            title={
+              childTurns < 2
+                ? 'Share a little more about your world first'
+                : undefined
+            }
             className="rounded-2xl font-bold"
           >
             <Wand2 className="size-4" />
-            Bring my world to life
+            Bring my imagination to life
           </Button>
         )}
       </header>
@@ -148,7 +153,7 @@ export function ExploreExperience({ childName }: { childName: string }) {
               </p>
               <p className="max-w-xs text-pretty leading-relaxed text-muted-foreground">
                 Chat with your story friend for a little while. When you&apos;re
-                ready, tap <span className="font-semibold">Bring my world
+                ready, tap <span className="font-semibold">Bring my imagination
                 to life</span> to see it as a picture.
               </p>
             </div>

@@ -1,4 +1,4 @@
-import { generateText, generateImage, Output } from 'ai'
+import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import { sql, ensureSchema } from '@/lib/db'
 import {
@@ -6,7 +6,7 @@ import {
   INSIGHTS_PROMPT_INSTRUCTIONS,
 } from '@/lib/prompts'
 import { EMPTY_INSIGHTS, type Insights } from '@/lib/types'
-import { insightsModel, imageModel } from '@/lib/ai'
+import { insightsModel, generateSceneImage } from '@/lib/ai'
 
 export const maxDuration = 60
 
@@ -55,10 +55,9 @@ export async function POST(req: Request) {
 
   // 2. In parallel: render the illustration and derive caregiver insights.
   const [imageOutcome, insightsOutcome] = await Promise.allSettled([
-    generateImage({
-      model: imageModel,
-      prompt: `Soft, dreamy, hand-painted children's storybook illustration. ${imagePrompt}. No text or words in the image.`,
-    }),
+    generateSceneImage(
+      `Soft, dreamy, hand-painted children's storybook illustration. ${imagePrompt}. No text or words in the image.`,
+    ),
     generateText({
       model: insightsModel,
       system: INSIGHTS_PROMPT_INSTRUCTIONS,
@@ -77,11 +76,8 @@ export async function POST(req: Request) {
     }),
   ])
 
-  let sceneImage: string | null = null
-  if (imageOutcome.status === 'fulfilled') {
-    const img = imageOutcome.value.image
-    sceneImage = `data:${img.mediaType};base64,${img.base64}`
-  }
+  const sceneImage: string | null =
+    imageOutcome.status === 'fulfilled' ? imageOutcome.value : null
 
   const insights: Insights =
     insightsOutcome.status === 'fulfilled'
