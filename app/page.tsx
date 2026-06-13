@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Sparkles, Heart, MessageCircleHeart, Palette } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 
 const steps = [
   {
@@ -56,21 +56,25 @@ export default function Page() {
             understanding.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              render={<Link href="/explore" />}
-              size="lg"
-              className="rounded-2xl px-7 text-base font-bold"
+            <Link
+              href="/explore"
+              className={buttonVariants({
+                size: 'lg',
+                className: 'rounded-2xl px-7 text-base font-bold',
+              })}
             >
               Start exploring
-            </Button>
-            <Button
-              render={<Link href="/dashboard" />}
-              size="lg"
-              variant="secondary"
-              className="rounded-2xl px-7 text-base font-bold"
+            </Link>
+            <Link
+              href="/dashboard"
+              className={buttonVariants({
+                size: 'lg',
+                variant: 'secondary',
+                className: 'rounded-2xl px-7 text-base font-bold',
+              })}
             >
               I&apos;m a caregiver
-            </Button>
+            </Link>
           </div>
         </div>
 
