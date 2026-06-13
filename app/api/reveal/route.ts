@@ -6,6 +6,7 @@ import {
   INSIGHTS_PROMPT_INSTRUCTIONS,
 } from '@/lib/prompts'
 import { EMPTY_INSIGHTS, type Insights } from '@/lib/types'
+import { insightsModel, imageModel } from '@/lib/ai'
 
 export const maxDuration = 60
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
 
   // 1. Turn the conversation into a faithful image prompt + a friendly title.
   const sceneResult = await generateText({
-    model: 'openai/gpt-5-mini',
+    model: insightsModel,
     system: SCENE_PROMPT_INSTRUCTIONS,
     experimental_output: Output.object({
       schema: z.object({
@@ -55,12 +56,11 @@ export async function POST(req: Request) {
   // 2. In parallel: render the illustration and derive caregiver insights.
   const [imageOutcome, insightsOutcome] = await Promise.allSettled([
     generateImage({
-      model: 'openai/gpt-image-1',
+      model: imageModel,
       prompt: `Soft, dreamy, hand-painted children's storybook illustration. ${imagePrompt}. No text or words in the image.`,
-      size: '1024x1024',
     }),
     generateText({
-      model: 'openai/gpt-5-mini',
+      model: insightsModel,
       system: INSIGHTS_PROMPT_INSTRUCTIONS,
       experimental_output: Output.object({
         schema: z.object({
