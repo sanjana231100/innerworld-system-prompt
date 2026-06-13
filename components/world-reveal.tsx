@@ -1,8 +1,9 @@
 'use client'
 
 import Image from 'next/image'
-import { Sparkles, RotateCcw, Loader2 } from 'lucide-react'
+import { Sparkles, RotateCcw, Loader2, Clapperboard, Film } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useVideoGeneration } from '@/lib/use-video-generation'
 import type { Insights } from '@/lib/types'
 
 export type RevealData = {
@@ -19,6 +20,16 @@ type WorldRevealProps = {
 }
 
 export function WorldReveal({ loading, data, onReset }: WorldRevealProps) {
+  const { phase, videoUrl, error, generate, reset } = useVideoGeneration()
+
+  function handleAnimate() {
+    if (!data?.sceneImage) return
+    const prompt = `Gently bring this scene to life with soft, calm, child-friendly motion. ${data.title}. ${data.childSummary}`.trim()
+    generate({ prompt, image: data.sceneImage, duration: 6 })
+  }
+
+  const animating = phase === 'starting' || phase === 'rendering'
+
   if (loading) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-card p-8 text-center shadow-sm">
@@ -46,7 +57,19 @@ export function WorldReveal({ loading, data, onReset }: WorldRevealProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-5">
-        {data.sceneImage ? (
+        {videoUrl ? (
+          <div className="overflow-hidden rounded-2xl border-2 border-border">
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <video
+              src={videoUrl}
+              className="h-full w-full object-cover"
+              controls
+              autoPlay
+              loop
+              playsInline
+            />
+          </div>
+        ) : data.sceneImage ? (
           <div className="overflow-hidden rounded-2xl border-2 border-border">
             <Image
               src={data.sceneImage || '/placeholder.svg'}
@@ -61,6 +84,45 @@ export function WorldReveal({ loading, data, onReset }: WorldRevealProps) {
           <div className="flex aspect-square items-center justify-center rounded-2xl border-2 border-dashed border-border text-center text-muted-foreground">
             The picture is resting today, but your story was still heard.
           </div>
+        )}
+
+        {data.sceneImage && !videoUrl && (
+          <div className="mt-4">
+            {animating ? (
+              <div className="flex items-center justify-center gap-2 rounded-2xl bg-secondary p-4 text-secondary-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                <span className="text-sm font-semibold">
+                  Turning your picture into a little movie… this can take a
+                  minute or two.
+                </span>
+              </div>
+            ) : (
+              <Button
+                onClick={handleAnimate}
+                variant="secondary"
+                className="w-full rounded-2xl font-bold"
+              >
+                <Clapperboard className="size-4" />
+                Animate it
+              </Button>
+            )}
+            {error && (
+              <p className="mt-2 text-center text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
+
+        {videoUrl && (
+          <Button
+            onClick={reset}
+            variant="ghost"
+            className="mt-3 w-full rounded-2xl font-semibold"
+          >
+            <Film className="size-4" />
+            Back to the picture
+          </Button>
         )}
 
         {data.childSummary && (
