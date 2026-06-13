@@ -2,46 +2,37 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import Image from 'next/image'
-import { Sparkles, BookOpen, Activity, Tag, ChevronLeft } from 'lucide-react'
+import {
+  Sparkles,
+  Users,
+  Plus,
+  ChevronRight,
+  BookOpen,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
-import type { SessionRecord } from '@/lib/types'
-import { SessionDetail } from '@/components/dashboard/session-detail'
+import type { ChildProfile } from '@/lib/types'
+import { ChildProfileForm } from '@/components/dashboard/child-profile-form'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
+type ChildRow = ChildProfile & { session_count: number }
+
 export function CaregiverDashboard() {
-  const { data, isLoading } = useSWR<{ sessions: SessionRecord[] }>(
-    '/api/sessions',
+  const router = useRouter()
+  const { data, isLoading, mutate } = useSWR<{ children: ChildRow[] }>(
+    '/api/children',
     fetcher,
     { refreshInterval: 15000 },
   )
-  const sessions = data?.sessions ?? []
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected =
-    sessions.find((s) => s.id === selectedId) ?? sessions[0] ?? null
-
-  const totalWorlds = sessions.length
-  const avgIntensity =
-    totalWorlds > 0
-      ? (
-          sessions.reduce(
-            (sum, s) => sum + (s.insights?.emotional_intensity ?? 0),
-            0,
-          ) / totalWorlds
-        ).toFixed(1)
-      : '—'
-  const topThemes = countTop(
-    sessions.flatMap((s) => s.insights?.themes ?? []),
-    5,
-  )
+  const children = data?.children ?? []
+  const [adding, setAdding] = useState(false)
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-6">
+    <main className="mx-auto max-w-5xl px-5 py-6">
       <header className="mb-6 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
@@ -51,197 +42,113 @@ export function CaregiverDashboard() {
             InnerWorld
           </span>
         </Link>
-        <Button
-          render={<Link href="/explore" />}
-          nativeButton={false}
-          variant="secondary"
-          className="rounded-2xl font-bold"
-        >
-          Open child mode
-        </Button>
+        {!adding && (
+          <Button
+            onClick={() => setAdding(true)}
+            className="rounded-2xl font-bold"
+          >
+            <Plus className="size-4" />
+            Add child
+          </Button>
+        )}
       </header>
 
       <div className="mb-6">
-        <h1 className="font-heading text-3xl font-bold">Caregiver insights</h1>
+        <h1 className="font-heading text-3xl font-bold">Care dashboard</h1>
         <p className="text-pretty text-muted-foreground">
-          Gentle, observational notes from each imaginative session — never
-          labels, just understanding.
+          Each child has a private clinical profile that gently personalizes
+          their sessions and reports — never labels, just understanding.
         </p>
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        <StatCard
-          icon={BookOpen}
-          label="Worlds shared"
-          value={isLoading ? '—' : String(totalWorlds)}
-        />
-        <StatCard
-          icon={Activity}
-          label="Avg. emotional intensity"
-          value={isLoading ? '—' : `${avgIntensity}/10`}
-        />
-        <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-            <Tag className="size-4" />
-            Recurring themes
-          </p>
-          {topThemes.length ? (
-            <div className="flex flex-wrap gap-2">
-              {topThemes.map((t) => (
-                <Badge
-                  key={t.label}
-                  variant="outline"
-                  className="rounded-full px-3 py-1 font-medium"
-                >
-                  {t.label} · {t.count}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Patterns will appear here over time.
-            </p>
-          )}
+      {adding ? (
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <h2 className="mb-5 font-heading text-2xl font-bold">
+            New child profile
+          </h2>
+          <ChildProfileForm
+            saveLabel="Create profile"
+            onCancel={() => setAdding(false)}
+            onSaved={(child) => {
+              setAdding(false)
+              mutate()
+              router.push(`/dashboard/${child.id}`)
+            }}
+          />
         </div>
-      </div>
-
-      {isLoading ? (
-        <DashboardSkeleton />
-      ) : totalWorlds === 0 ? (
-        <EmptyState />
+      ) : isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 rounded-3xl" />
+          ))}
+        </div>
+      ) : children.length === 0 ? (
+        <EmptyState onAdd={() => setAdding(true)} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-          <aside
-            className={cn(
-              'flex flex-col gap-3',
-              selectedId && 'hidden lg:flex',
-            )}
-          >
-            {sessions.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => setSelectedId(s.id)}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border p-3 text-left transition-colors',
-                  selected?.id === s.id
-                    ? 'border-primary bg-secondary/60'
-                    : 'border-border bg-card hover:bg-secondary/30',
-                )}
-              >
-                <div className="size-14 shrink-0 overflow-hidden rounded-xl bg-secondary">
-                  {s.scene_image && (
-                    <Image
-                      src={s.scene_image || '/placeholder.svg'}
-                      alt=""
-                      width={56}
-                      height={56}
-                      className="h-full w-full object-cover"
-                      unoptimized
-                    />
-                  )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {children.map((c) => (
+            <Link
+              key={c.id}
+              href={`/dashboard/${c.id}`}
+              className="group flex items-center gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary hover:bg-secondary/30"
+            >
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary font-heading text-lg font-bold text-primary">
+                {c.name.charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-heading text-lg font-bold">
+                  {c.name}
+                  {c.age ? (
+                    <span className="ml-2 text-sm font-medium text-muted-foreground">
+                      age {c.age}
+                    </span>
+                  ) : null}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {c.diagnoses?.slice(0, 2).map((d) => (
+                    <Badge
+                      key={d}
+                      variant="outline"
+                      className="rounded-full px-2 py-0 text-[11px]"
+                    >
+                      {d}
+                    </Badge>
+                  ))}
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full px-2 py-0 text-[11px]"
+                  >
+                    <BookOpen className="mr-1 size-3" />
+                    {c.session_count}{' '}
+                    {Number(c.session_count) === 1 ? 'session' : 'sessions'}
+                  </Badge>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-heading font-bold">{s.title}</p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {s.child_name} ·{' '}
-                    {new Date(s.created_at).toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </aside>
-
-          <section
-            className={cn(
-              'rounded-3xl border border-border bg-card p-6 shadow-sm',
-              !selectedId && 'hidden lg:block',
-            )}
-          >
-            {selectedId && (
-              <Button
-                variant="ghost"
-                onClick={() => setSelectedId(null)}
-                className="mb-4 -ml-2 lg:hidden"
-              >
-                <ChevronLeft className="size-4" />
-                All worlds
-              </Button>
-            )}
-            {selected && <SessionDetail session={selected} />}
-          </section>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          ))}
         </div>
       )}
     </main>
   )
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ElementType
-  label: string
-  value: string
-}) {
-  return (
-    <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-        <Icon className="size-4" />
-        {label}
-      </p>
-      <p className="font-heading text-3xl font-bold">{value}</p>
-    </div>
-  )
-}
-
-function EmptyState() {
+function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-border bg-card/50 p-12 text-center">
       <span className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
-        <BookOpen className="size-7" />
+        <Users className="size-7" />
       </span>
-      <p className="font-heading text-xl font-bold">No worlds yet</p>
+      <p className="font-heading text-xl font-bold">No children yet</p>
       <p className="max-w-sm text-pretty leading-relaxed text-muted-foreground">
-        Once a child shares and brings a world to life, their gentle insights
-        will appear here.
+        Add a child profile with their diagnoses, triggers, and care goals.
+        InnerWorld will use it to gently personalize each session and produce
+        richer caregiver reports.
       </p>
-      <Button
-        render={<Link href="/explore" />}
-        nativeButton={false}
-        className="rounded-2xl font-bold"
-      >
-        Start a session
+      <Button onClick={onAdd} className="rounded-2xl font-bold">
+        <Plus className="size-4" />
+        Add your first child
       </Button>
     </div>
   )
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-20 rounded-2xl" />
-        ))}
-      </div>
-      <Skeleton className="h-96 rounded-3xl" />
-    </div>
-  )
-}
-
-function countTop(items: string[], limit: number) {
-  const counts = new Map<string, number>()
-  for (const raw of items) {
-    const label = raw.trim()
-    if (!label) continue
-    counts.set(label, (counts.get(label) ?? 0) + 1)
-  }
-  return [...counts.entries()]
-    .map(([label, count]) => ({ label, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit)
 }

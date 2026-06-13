@@ -1,18 +1,55 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { Sparkles, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ExploreExperience } from '@/components/explore-experience'
 
-export default function ExplorePage() {
+function ExploreInner() {
+  const searchParams = useSearchParams()
+  const childId = searchParams.get('child') ?? undefined
+
   const [started, setStarted] = useState(false)
   const [name, setName] = useState('')
+  const [loadingChild, setLoadingChild] = useState(!!childId)
+
+  useEffect(() => {
+    if (!childId) return
+    let active = true
+    fetch(`/api/children/${childId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return
+        if (data?.child?.name) setName(data.child.name)
+        setLoadingChild(false)
+        setStarted(true)
+      })
+      .catch(() => {
+        if (active) setLoadingChild(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [childId])
+
+  if (loadingChild) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-5">
+        <p className="text-muted-foreground">Getting your world ready…</p>
+      </main>
+    )
+  }
 
   if (started) {
-    return <ExploreExperience childName={name.trim() || 'Explorer'} />
+    return (
+      <ExploreExperience
+        childName={name.trim() || 'Explorer'}
+        childId={childId}
+      />
+    )
   }
 
   return (
@@ -62,5 +99,13 @@ export default function ExplorePage() {
         </Link>
       </div>
     </main>
+  )
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense fallback={null}>
+      <ExploreInner />
+    </Suspense>
   )
 }

@@ -5,7 +5,15 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import type { SessionRecord } from '@/lib/types'
-import { Sun, CloudRain, Shapes, MessageSquare } from 'lucide-react'
+import {
+  Sun,
+  CloudRain,
+  Shapes,
+  MessageSquare,
+  Stethoscope,
+  Target,
+  ShieldAlert,
+} from 'lucide-react'
 
 function BadgeList({
   items,
@@ -69,6 +77,34 @@ export function SessionDetail({ session }: { session: SessionRecord }) {
         </p>
       </div>
 
+      {(insights?.clinical_observations ||
+        insights?.goal_progress ||
+        insights?.trigger_responses) && (
+        <div className="grid gap-3">
+          {insights?.clinical_observations && (
+            <ClinicalNote
+              icon={Stethoscope}
+              label="Clinical observations"
+              text={insights.clinical_observations}
+            />
+          )}
+          {insights?.goal_progress && (
+            <ClinicalNote
+              icon={Target}
+              label="Care goal progress"
+              text={insights.goal_progress}
+            />
+          )}
+          {insights?.trigger_responses && (
+            <ClinicalNote
+              icon={ShieldAlert}
+              label="Trigger responses"
+              text={insights.trigger_responses}
+            />
+          )}
+        </div>
+      )}
+
       <div>
         <div className="mb-2 flex items-center justify-between">
           <p className="font-heading font-bold">Emotional intensity</p>
@@ -110,6 +146,28 @@ export function SessionDetail({ session }: { session: SessionRecord }) {
           ))}
         </div>
       </Section>
+    </div>
+  )
+}
+
+function ClinicalNote({
+  icon: Icon,
+  label,
+  text,
+}: {
+  icon: React.ElementType
+  label: string
+  text: string
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <p className="mb-1 flex items-center gap-2 text-sm font-bold text-primary">
+        <Icon className="size-4" />
+        {label}
+      </p>
+      <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+        {text}
+      </p>
     </div>
   )
 }

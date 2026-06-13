@@ -3,10 +3,11 @@ import { z } from 'zod'
 import { sql, ensureSchema } from '@/lib/db'
 import {
   SCENE_PROMPT_INSTRUCTIONS,
-  INSIGHTS_PROMPT_INSTRUCTIONS,
+  buildInsightsSystemPrompt,
 } from '@/lib/prompts'
 import { EMPTY_INSIGHTS, type Insights } from '@/lib/types'
 import { insightsModel, generateSceneImage } from '@/lib/ai'
+import { getChild } from '@/lib/children'
 
 export const maxDuration = 60
 
@@ -21,8 +22,9 @@ function transcriptToText(transcript: Turn[]) {
 }
 
 export async function POST(req: Request) {
-  const { childName, transcript } = (await req.json()) as {
+  const { childName, childId, transcript } = (await req.json()) as {
     childName?: string
+    childId?: string
     transcript: Turn[]
   }
 
@@ -33,6 +35,20 @@ export async function POST(req: Request) {
       { status: 400 },
     )
   }
+
+  const child = await getChild(childId)
+  const childContext = child
+    ? {
+        name: child.name,
+        age: child.age,
+        diagnoses: child.diagnoses,
+        triggers: child.triggers,
+        care_goals: child.care_goals,
+        communication_notes: child.communication_notes,
+        medical_history: child.medical_history,
+        medications: child.medications,
+      }
+    : undefined
 
   // 1. Turn the conversation into a faithful image prompt + a friendly title.
   const sceneResult = await generateText({
@@ -60,7 +76,7 @@ export async function POST(req: Request) {
     ),
     generateText({
       model: insightsModel,
-      system: INSIGHTS_PROMPT_INSTRUCTIONS,
+      system: buildInsightsSystemPrompt(childContext),
       experimental_output: Output.object({
         schema: z.object({
           themes: z.array(z.string()),
@@ -70,6 +86,9 @@ export async function POST(req: Request) {
           emotional_intensity: z.number().min(0).max(10),
           child_summary: z.string(),
           caregiver_summary: z.string(),
+          clinical_observations: z.string(),
+          goal_progress: z.string(),
+          trigger_responses: z.string(),
         }),
       }),
       prompt: `Create the structured caregiver summary from this conversation:\n\n${conversation}`,
@@ -90,9 +109,10 @@ export async function POST(req: Request) {
     await ensureSchema()
     const rows = await sql`
       INSERT INTO innerworld_sessions
-        (child_name, title, scene_image, scene_description, transcript, insights)
+        (child_id, child_name, title, scene_image, scene_description, transcript, insights)
       VALUES (
-        ${childName?.trim() || 'Explorer'},
+        ${child?.id ?? null},
+        ${child?.name || childName?.trim() || 'Explorer'},
         ${title},
         ${sceneImage},
         ${imagePrompt},
