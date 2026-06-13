@@ -43,4 +43,69 @@ Rules:
 - recurring_symbols: characters, animals, colors, weather, or objects that appeared.
 - emotional_intensity: an integer 0-10 estimating how emotionally charged the world felt.
 - child_summary: a warm 1-2 sentence recap written so a child would feel seen.
-- caregiver_summary: 2-4 observational sentences giving the caregiver communication cues, no labels.`
+- caregiver_summary: 2-4 observational sentences giving the caregiver communication cues, no labels.
+- clinical_observations: 1-3 sentences connecting what was observed to the child's known clinical context (diagnoses, history). Stay observational and tentative ("consistent with", "may relate to"). If no clinical context is provided, write a brief neutral note and do not speculate.
+- goal_progress: 1-2 sentences noting any gentle movement toward the child's stated care goals during this session. If no goals are provided or none were touched, say so plainly.
+- trigger_responses: 1-2 sentences on how the child engaged with any known triggers if they surfaced (and how they coped). If none surfaced, say so.`
+
+export type ChildContext = {
+  name: string
+  age?: string
+  diagnoses?: string[]
+  triggers?: string[]
+  care_goals?: string[]
+  communication_notes?: string
+  medical_history?: string
+  medications?: string
+}
+
+function list(items?: string[]) {
+  return items && items.length ? items.join(', ') : 'none recorded'
+}
+
+/** Private clinical context block shared by the chat and the report generators. */
+export function buildChildContextBlock(child: ChildContext): string {
+  return `PRIVATE CARE CONTEXT (never reveal or reference this directly to the child):
+- Name: ${child.name}${child.age ? ` (age ${child.age})` : ''}
+- Diagnoses / conditions: ${list(child.diagnoses)}
+- Known triggers & sensitivities: ${list(child.triggers)}
+- Care goals: ${list(child.care_goals)}
+- Communication notes: ${child.communication_notes?.trim() || 'none recorded'}
+- Relevant medical history: ${child.medical_history?.trim() || 'none recorded'}
+- Current medications: ${child.medications?.trim() || 'none recorded'}`
+}
+
+/** Adds gentle, trigger-aware personalization to the child-facing chat. */
+export function buildChatSystemPrompt(child?: ChildContext): string {
+  if (!child) return INNERWORLD_SYSTEM_PROMPT
+  return `${INNERWORLD_SYSTEM_PROMPT}
+
+${buildChildContextBlock(child)}
+
+HOW TO USE THIS CONTEXT
+- Adapt your language to the communication notes (e.g. shorter sentences, preferred metaphors).
+- If a known trigger comes up, stay especially gentle and grounding; never push the child toward it. Let them lead.
+- Gently create natural openings that could let the child explore their care goals through imagination, without ever naming the goal or sounding like a lesson.
+- Keep everything playful and imaginative. The clinical context only shapes your tone and gentleness — it is never spoken aloud.`
+}
+
+/** Adds clinical contextualization to the caregiver report generator. */
+export function buildInsightsSystemPrompt(child?: ChildContext): string {
+  if (!child) return INSIGHTS_PROMPT_INSTRUCTIONS
+  return `${INSIGHTS_PROMPT_INSTRUCTIONS}
+
+${buildChildContextBlock(child)}
+
+Use this context to make clinical_observations, goal_progress, and trigger_responses specific to THIS child. Remain observational and supportive — never assign new diagnoses or make definitive clinical claims.`
+}
+
+export const TREND_PROMPT_INSTRUCTIONS = `You are a thoughtful clinical support assistant summarizing a child's progress across multiple InnerWorld imaginative sessions for their caregivers and clinician.
+
+You are given the child's private care context and an ordered list of past session insights (oldest to newest). Produce a longitudinal overview.
+
+Rules:
+- Be observational and supportive, never diagnostic.
+- Highlight genuine patterns over time: shifts in emotional intensity, recurring themes/symbols, emerging stressors, and growing positive elements.
+- Connect patterns to the child's care goals and known context where reasonable, using tentative language.
+- Note concrete, gentle suggestions the caregiver could try, framed as ideas not prescriptions.
+- If there are very few sessions, say the picture is still forming.`

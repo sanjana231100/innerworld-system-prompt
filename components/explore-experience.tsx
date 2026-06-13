@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ChatPanel } from '@/components/chat-panel'
 import { WorldReveal, type RevealData } from '@/components/world-reveal'
 import { getMessageText, GREETING } from '@/lib/messages'
+import { EMPTY_INSIGHTS } from '@/lib/types'
 
 const initialMessages: UIMessage[] = [
   {
@@ -18,13 +19,24 @@ const initialMessages: UIMessage[] = [
   },
 ]
 
-export function ExploreExperience({ childName }: { childName: string }) {
+export function ExploreExperience({
+  childName,
+  childId,
+}: {
+  childName: string
+  childId?: string
+}) {
   const [input, setInput] = useState('')
   const [revealing, setRevealing] = useState(false)
   const [reveal, setReveal] = useState<RevealData | null>(null)
 
   const { messages, sendMessage, status, setMessages } = useChat({
-    transport: new DefaultChatTransport({ api: '/api/chat' }),
+    transport: new DefaultChatTransport({
+      api: '/api/chat',
+      prepareSendMessagesRequest: ({ messages }) => ({
+        body: { messages, childId },
+      }),
+    }),
     messages: initialMessages,
   })
 
@@ -56,7 +68,7 @@ export function ExploreExperience({ childName }: { childName: string }) {
       const res = await fetch('/api/reveal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ childName, transcript }),
+        body: JSON.stringify({ childName, childId, transcript }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error || 'Could not create the world.')
@@ -73,15 +85,7 @@ export function ExploreExperience({ childName }: { childName: string }) {
         sceneImage: null,
         childSummary:
           'Something got in the way of painting your world, but your story was still heard. Try again in a moment.',
-        insights: {
-          themes: [],
-          positive_elements: [],
-          stressors: [],
-          recurring_symbols: [],
-          emotional_intensity: 0,
-          child_summary: '',
-          caregiver_summary: '',
-        },
+        insights: { ...EMPTY_INSIGHTS },
       })
     } finally {
       setRevealing(false)
