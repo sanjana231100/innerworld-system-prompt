@@ -112,6 +112,11 @@ export function ExploreExperience({ childName }: { childName: string }) {
           <Button
             onClick={handleReveal}
             disabled={!canReveal}
+            title={
+              childTurns < 2
+                ? 'Share a little more about your world first'
+                : undefined
+            }
             className="rounded-2xl font-bold"
           >
             <Wand2 className="size-4" />

@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { UIMessage } from 'ai'
-import { Sparkles, Send } from 'lucide-react'
+import { Sparkles, Send, Volume2, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { getMessageText } from '@/lib/messages'
@@ -24,6 +24,11 @@ export function ChatPanel({
   busy,
 }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [voiceState, setVoiceState] = useState<{
+    id: string | null
+    status: 'idle' | 'loading' | 'playing'
+  }>({ id: null, status: 'idle' })
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
@@ -31,6 +36,52 @@ export function ChatPanel({
       behavior: 'smooth',
     })
   }, [messages])
+
+  // Clean up any playing audio when the component unmounts.
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause()
+      if (audioRef.current?.src) URL.revokeObjectURL(audioRef.current.src)
+    }
+  }, [])
+
+  function stopAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      if (audioRef.current.src) URL.revokeObjectURL(audioRef.current.src)
+      audioRef.current = null
+    }
+    setVoiceState({ id: null, status: 'idle' })
+  }
+
+  async function speak(id: string, text: string) {
+    // Toggle off if this message is already active.
+    if (voiceState.id === id && voiceState.status !== 'idle') {
+      stopAudio()
+      return
+    }
+    stopAudio()
+    setVoiceState({ id, status: 'loading' })
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+      if (!res.ok) throw new Error('tts failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      audioRef.current = audio
+      audio.onended = () => stopAudio()
+      audio.onerror = () => stopAudio()
+      await audio.play()
+      setVoiceState({ id, status: 'playing' })
+    } catch {
+      stopAudio()
+    }
+  }
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
@@ -46,6 +97,7 @@ export function ChatPanel({
           const text = getMessageText(message)
           if (!text) return null
           const isUser = message.role === 'user'
+          const isActive = voiceState.id === message.id
           return (
             <div
               key={message.id}
@@ -53,13 +105,43 @@ export function ChatPanel({
             >
               <div
                 className={cn(
-                  'max-w-[85%] text-pretty rounded-3xl px-4 py-3 leading-relaxed',
-                  isUser
-                    ? 'rounded-br-lg bg-primary text-primary-foreground'
-                    : 'rounded-bl-lg bg-secondary text-secondary-foreground',
+                  'flex max-w-[85%] flex-col gap-1.5',
+                  isUser ? 'items-end' : 'items-start',
                 )}
               >
-                {text}
+                <div
+                  className={cn(
+                    'text-pretty rounded-3xl px-4 py-3 leading-relaxed',
+                    isUser
+                      ? 'rounded-br-lg bg-primary text-primary-foreground'
+                      : 'rounded-bl-lg bg-secondary text-secondary-foreground',
+                  )}
+                >
+                  {text}
+                </div>
+                {!isUser && (
+                  <button
+                    type="button"
+                    onClick={() => speak(message.id, text)}
+                    className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
+                    aria-label={
+                      isActive && voiceState.status === 'playing'
+                        ? 'Stop reading aloud'
+                        : 'Read this aloud'
+                    }
+                  >
+                    {isActive && voiceState.status === 'loading' ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : isActive && voiceState.status === 'playing' ? (
+                      <Square className="size-3.5 fill-current" />
+                    ) : (
+                      <Volume2 className="size-3.5" />
+                    )}
+                    {isActive && voiceState.status === 'playing'
+                      ? 'Stop'
+                      : 'Read aloud'}
+                  </button>
+                )}
               </div>
             </div>
           )
