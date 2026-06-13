@@ -53,6 +53,7 @@ export function CaregiverDashboard() {
         </Link>
         <Button
           render={<Link href="/explore" />}
+          nativeButton={false}
           variant="secondary"
           className="rounded-2xl font-bold"
         >
@@ -208,7 +209,11 @@ function EmptyState() {
         Once a child shares and brings a world to life, their gentle insights
         will appear here.
       </p>
-      <Button render={<Link href="/explore" />} className="rounded-2xl font-bold">
+      <Button
+        render={<Link href="/explore" />}
+        nativeButton={false}
+        className="rounded-2xl font-bold"
+      >
         Start a session
       </Button>
     </div>
