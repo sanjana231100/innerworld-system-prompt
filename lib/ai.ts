@@ -53,6 +53,84 @@ export async function generateSceneImage(
   }
 }
 
+export type VideoStatus = {
+  status: 'pending' | 'done' | 'failed' | 'expired'
+  url?: string
+}
+
+/**
+ * Kick off a video generation job with xAI's grok-imagine-video model.
+ * - Text-to-video: pass just a prompt.
+ * - Image-to-video: also pass a base64 data URI (or public URL) as `image`,
+ *   which becomes the first frame the model animates.
+ * Returns a request_id used to poll getVideoStatus().
+ */
+export async function startVideo({
+  prompt,
+  image,
+  duration = 6,
+  resolution = '480p',
+}: {
+  prompt: string
+  image?: string
+  duration?: number
+  resolution?: '480p' | '720p'
+}): Promise<string | null> {
+  const apiKey = process.env.XAI_API_KEY
+  if (!apiKey) {
+    console.log('[v0] XAI_API_KEY missing, skipping video generation')
+    return null
+  }
+
+  const body: Record<string, unknown> = {
+    model: 'grok-imagine-video',
+    prompt,
+    duration,
+    resolution,
+  }
+  if (image) body.image = image
+
+  const res = await fetch(`${XAI_BASE}/videos/generations`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(body),
+  })
+
+  if (!res.ok) {
+    console.log('[v0] video start failed:', res.status, await res.text())
+    return null
+  }
+
+  const json = (await res.json()) as { request_id?: string }
+  return json.request_id ?? null
+}
+
+/** Check the status of a video generation job by request id. */
+export async function getVideoStatus(
+  requestId: string,
+): Promise<VideoStatus | null> {
+  const apiKey = process.env.XAI_API_KEY
+  if (!apiKey) return null
+
+  const res = await fetch(`${XAI_BASE}/videos/${requestId}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  })
+
+  if (!res.ok) {
+    console.log('[v0] video poll failed:', res.status, await res.text())
+    return null
+  }
+
+  const json = (await res.json()) as {
+    status: VideoStatus['status']
+    video?: { url?: string }
+  }
+  return { status: json.status, url: json.video?.url }
+}
+
 /** Convert text to speech with xAI and return the raw MP3 bytes. */
 export async function generateSpeech(
   text: string,

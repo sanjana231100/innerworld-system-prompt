@@ -6,6 +6,7 @@ import { Sparkles, Send, Volume2, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { getMessageText } from '@/lib/messages'
+import { VoiceInputButton } from '@/components/voice-input-button'
 import { cn } from '@/lib/utils'
 
 type ChatPanelProps = {
@@ -165,10 +166,15 @@ export function ChatPanel({
         }}
         className="flex items-center gap-2 border-t border-border p-3"
       >
+        <VoiceInputButton
+          baseText={input}
+          onTranscript={onInputChange}
+          disabled={busy}
+        />
         <Input
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
-          placeholder="Tell me about your world..."
+          placeholder="Talk or type about your world..."
           className="h-12 rounded-2xl border-border bg-background text-base"
           aria-label="Your message"
         />
