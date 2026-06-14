@@ -1,33 +1,172 @@
-# innerworld-system-prompt
+# 🌈 InnerWorld
+Link: https://innerworld-system-prompt.vercel.app/
+### Turning Imagination into a Language for Care
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+InnerWorld is an AI-powered visual communication platform designed for neurodivergent children who may struggle to express emotions, thoughts, and experiences through traditional language.
 
-## Built with v0
+Instead of asking children to rate their feelings or explain complex emotions, InnerWorld invites them to describe their inner world through imagination. Feelings become characters, weather, colors, creatures, and stories.
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+Using AI, these descriptions are transformed into immersive visual scenes that help children communicate experiences that are often difficult to put into words.
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_mQo35nafOSSJpGyQXXTxBMrd2dHA)
+More importantly, InnerWorld translates these imaginative expressions into gentle, observational insights that help caregivers, therapists, and educators better understand the child.
 
-## Getting Started
+---
 
-First, run the development server:
+## 🚨 The Problem
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-```
+Healthcare and mental health systems often assume that children can clearly describe:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+* How they feel
+* What is overwhelming them
+* What causes stress or anxiety
+* What attention challenges look like for them
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Many neurodivergent children, including those with ADHD, autism, anxiety, and learning differences, experience emotions in ways that are difficult to communicate verbally.
 
-## Learn More
+As a result:
 
-To learn more, take a look at the following resources:
+* Children feel misunderstood
+* Parents are left guessing
+* Therapists spend significant time interpreting
+* The child's own voice is often lost
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
+---
+
+## 💡 Our Solution
+
+InnerWorld creates a new communication interface based on imagination.
+
+A child can simply say:
+
+> "Homework feels like monkeys jumping everywhere while fireworks explode."
+
+Instead of treating that as a metaphor to be ignored, InnerWorld treats it as meaningful information.
+
+The platform:
+
+1. Encourages children to express themselves through storytelling and imagination.
+2. Uses AI to ask gentle follow-up questions.
+3. Generates a visual representation of the child's inner world.
+4. Extracts recurring themes, stressors, and emotional signals.
+5. Provides caregivers with non-diagnostic observations that improve understanding.
+
+---
+
+## ✨ Why This Is Different
+
+Image generation is not the product.
+
+The image is the interface.
+
+Traditional image generators create pictures.
+
+InnerWorld creates understanding.
+
+We transform imagination into a communication bridge between children and caregivers.
+
+---
+
+## 🎯 Patient Agency
+
+InnerWorld aligns with the principle of patient agency by helping children participate more actively in communicating their experiences.
+
+Instead of relying solely on adults to interpret behavior, children gain a new way to express:
+
+* Emotions
+* Stress
+* Attention challenges
+* Daily experiences
+
+Through visual storytelling, children can advocate for themselves before they have the vocabulary to do so.
+
+---
+
+## 🧠 How It Works
+
+### Step 1: Express
+
+The child speaks or types a description of their world.
+
+Example:
+
+> "My brain feels like a jungle full of monkeys and fireworks."
+
+### Step 2: Explore
+
+The AI asks thoughtful follow-up questions:
+
+* Are the monkeys helping or distracting you?
+* When do they appear?
+* What makes them quieter?
+
+### Step 3: Visualize
+
+AI generates a personalized visual scene based on the child's imagination.
+
+### Step 4: Understand
+
+InnerWorld extracts:
+
+* Emotional themes
+* Recurring symbols
+* Potential stressors
+* Positive coping elements
+
+### Step 5: Track Over Time
+
+Patterns can be observed across multiple sessions to help caregivers understand changes in the child's experiences.
+
+---
+
+## 🔍 Example Insight
+
+Child Description:
+
+> "School feels like a giant dragon chasing me."
+
+Generated Insights:
+
+* Recurring Theme: School-related stress
+* Symbol: Dragon
+* Emotional Intensity: High
+* Positive Element: Safe spaces at home
+
+Caregiver Summary:
+
+> The child repeatedly associates school environments with large, overwhelming figures and expresses a desire for safety and control.
+
+---
+
+## 🛠 Tech Stack
+
+* Next.js
+* React
+* Tailwind CSS
+* Grok Image Generation API
+* Large Language Models for conversational exploration
+* Insight Extraction Engine
+* Vercel Deployment
+
+---
+
+## 🚧 Future Vision
+
+InnerWorld aims to become a visual language layer for children who struggle to communicate their internal experiences.
+
+Future features include:
+
+* Longitudinal emotional tracking
+* Therapist and caregiver portals
+* Personalized coping recommendations
+* Multi-modal storytelling
+* Emotion-to-world generation using voice, drawings, and images
+
+---
+
+## ❤️ Our Mission
+
+Every child deserves to be understood.
+
+When words are difficult, imagination can become a language.
+
+InnerWorld helps children show the worlds they carry inside — and helps the people who care for them truly see.
