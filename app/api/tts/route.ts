@@ -1,4 +1,5 @@
 import { generateSpeech } from '@/lib/ai'
+import { clipSpeechText } from '@/lib/speech'
 
 export const maxDuration = 30
 
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   }
 
   // Keep requests snappy and within reasonable limits for a child's message.
-  const audio = await generateSpeech(text.slice(0, 800), voiceId)
+  const audio = await generateSpeech(clipSpeechText(text), voiceId)
   if (!audio) {
     return Response.json({ error: 'Could not generate voice.' }, { status: 502 })
   }

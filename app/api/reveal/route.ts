@@ -1,5 +1,4 @@
 import { generateText, Output } from 'ai'
-import { z } from 'zod'
 import { sql, ensureSchema } from '@/lib/db'
 import {
   SCENE_PROMPT_INSTRUCTIONS,
@@ -8,28 +7,20 @@ import {
 import { EMPTY_INSIGHTS, type Insights } from '@/lib/types'
 import { insightsModel, generateSceneImage } from '@/lib/ai'
 import { getChild } from '@/lib/children'
+import { insightsSchema, sceneOutputSchema } from '@/lib/schemas'
+import { hasStoryText, transcriptToText, type TranscriptTurn } from '@/lib/transcript'
 
 export const maxDuration = 60
-
-type Turn = { role: 'user' | 'assistant'; text: string }
-
-function transcriptToText(transcript: Turn[]) {
-  return transcript
-    .map(
-      (t) => `${t.role === 'user' ? 'Child' : 'InnerWorld'}: ${t.text}`,
-    )
-    .join('\n')
-}
 
 export async function POST(req: Request) {
   const { childName, childId, transcript } = (await req.json()) as {
     childName?: string
     childId?: string
-    transcript: Turn[]
+    transcript: TranscriptTurn[]
   }
 
   const conversation = transcriptToText(transcript || [])
-  if (!conversation.trim()) {
+  if (!hasStoryText(transcript)) {
     return Response.json(
       { error: 'There is no story to bring to life yet.' },
       { status: 400 },
@@ -55,14 +46,7 @@ export async function POST(req: Request) {
     model: insightsModel,
     system: SCENE_PROMPT_INSTRUCTIONS,
     experimental_output: Output.object({
-      schema: z.object({
-        title: z
-          .string()
-          .describe('A short, gentle 2-4 word title for this world'),
-        imagePrompt: z
-          .string()
-          .describe('The detailed illustration prompt for the image model'),
-      }),
+      schema: sceneOutputSchema,
     }),
     prompt: `Here is the conversation with the child. Build the scene from what they described:\n\n${conversation}`,
   })
@@ -78,18 +62,7 @@ export async function POST(req: Request) {
       model: insightsModel,
       system: buildInsightsSystemPrompt(childContext),
       experimental_output: Output.object({
-        schema: z.object({
-          themes: z.array(z.string()),
-          positive_elements: z.array(z.string()),
-          stressors: z.array(z.string()),
-          recurring_symbols: z.array(z.string()),
-          emotional_intensity: z.number().min(0).max(10),
-          child_summary: z.string(),
-          caregiver_summary: z.string(),
-          clinical_observations: z.string(),
-          goal_progress: z.string(),
-          trigger_responses: z.string(),
-        }),
+        schema: insightsSchema,
       }),
       prompt: `Create the structured caregiver summary from this conversation:\n\n${conversation}`,
     }),
