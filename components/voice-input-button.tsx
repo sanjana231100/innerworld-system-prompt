@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react'
 import { Mic, MicOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -47,14 +47,20 @@ export function VoiceInputButton({
   baseText,
   disabled,
 }: VoiceInputButtonProps) {
-  const [supported, setSupported] = useState(false)
+  const supported = useSyncExternalStore(
+    () => () => {},
+    () => getRecognitionCtor() !== null,
+    () => false,
+  )
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const baseTextRef = useRef(baseText)
-  baseTextRef.current = baseText
 
   useEffect(() => {
-    setSupported(getRecognitionCtor() !== null)
+    baseTextRef.current = baseText
+  }, [baseText])
+
+  useEffect(() => {
     return () => {
       recognitionRef.current?.abort()
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 type VideoPhase = 'idle' | 'starting' | 'rendering' | 'done' | 'error'
 
@@ -21,6 +21,7 @@ export function useVideoGeneration() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pollRef = useRef<(id: string, attempt: number) => void>(() => {})
 
   const reset = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -47,13 +48,17 @@ export function useVideoGeneration() {
           setPhase('error')
           setError('The movie could not be finished. Please try again.')
         } else {
-          poll(id, attempt + 1)
+          pollRef.current(id, attempt + 1)
         }
       } catch {
-        poll(id, attempt + 1)
+        pollRef.current(id, attempt + 1)
       }
     }, 5000)
   }, [])
+
+  useEffect(() => {
+    pollRef.current = poll
+  }, [poll])
 
   const generate = useCallback(
     async (args: StartArgs) => {
@@ -70,6 +75,7 @@ export function useVideoGeneration() {
           throw new Error(data?.error || 'Could not start the movie.')
         }
         setPhase('rendering')
+        pollRef.current = poll
         poll(data.requestId, 0)
       } catch (err) {
         setPhase('error')

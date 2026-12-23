@@ -170,3 +170,25 @@ Every child deserves to be understood.
 When words are difficult, imagination can become a language.
 
 InnerWorld helps children show the worlds they carry inside — and helps the people who care for them truly see.
+
+---
+
+## Local checks
+
+Install dependencies with pnpm, then run:
+
+```bash
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+`pnpm build` needs a `DATABASE_URL`. A local placeholder connection string is enough for the production build; the app does not have to reach a real database during that step.
+
+`pnpm test` runs an offline suite with Vitest. It does not call the model APIs or need API keys. The cases cover:
+
+- chat and caregiver prompt construction, including private child context and missing-field defaults
+- scene and insights output shape, required fields, intensity limits, and refusal of malformed objects
+- transcript labeling, empty-story detection, chat message text extraction, child profile normalization, and the speech length clip

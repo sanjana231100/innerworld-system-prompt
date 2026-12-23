@@ -110,7 +110,6 @@ export function CameraImagine() {
         {videoUrl ? (
           <div className="flex flex-col gap-4">
             <div className="overflow-hidden rounded-2xl border-2 border-border">
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <video
                 src={videoUrl}
                 className="h-full w-full object-cover"
@@ -223,7 +222,6 @@ export function CameraImagine() {
                 cameraOn ? 'border-border' : 'border-dashed border-border',
               )}
             >
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <video
                 ref={videoRef}
                 className={cn(

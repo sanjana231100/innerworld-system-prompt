@@ -59,7 +59,6 @@ export function WorldReveal({ loading, data, onReset }: WorldRevealProps) {
       <div className="flex-1 overflow-y-auto p-5">
         {videoUrl ? (
           <div className="overflow-hidden rounded-2xl border-2 border-border">
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video
               src={videoUrl}
               className="h-full w-full object-cover"
